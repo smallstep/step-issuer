@@ -9,7 +9,7 @@ COPY . .
 RUN apk add --no-cache make git curl && \
 	make CGO_ENABLED=0 V=1 bin/manager
 
-FROM alpine
+FROM gcr.io/distroless/static-debian13
 
 WORKDIR /
 COPY --from=builder /src/bin/manager .
