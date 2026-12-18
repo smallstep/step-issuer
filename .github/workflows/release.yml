@@ -73,3 +73,38 @@ jobs:
       docker_file: docker/Dockerfile
     secrets: inherit
 
+  build_upload_manifests:
+    name: Build & Upload Kubernetes Manifests
+    needs: build_upload_docker
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_IMAGE: smallstep/step-issuer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Initialize Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Generate Kubernetes manifests
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          make manifests
+          sed -i "s|image: smallstep/step-issuer:.*|image: ${DOCKER_IMAGE}:${VERSION}|" config/default/manager_image_patch.yaml
+          kubectl kustomize config/default > install.yaml
+      - name: Verify generated manifests
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          test -s install.yaml
+          grep -q "image: ${DOCKER_IMAGE}:${VERSION}$" install.yaml
+          grep -q "kind: CustomResourceDefinition" install.yaml
+          grep -q "kind: Deployment" install.yaml
+          sha256sum install.yaml > install.yaml.sha256
+      - name: Upload Kubernetes manifests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" install.yaml install.yaml.sha256

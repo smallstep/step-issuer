@@ -580,3 +580,14 @@ deployment.apps/step-issuer-controller-manager   1/1     1            1         
 NAME                                                       DESIRED   CURRENT   READY   AGE
 replicaset.apps/step-issuer-controller-manager-9d74f5bff   1         1         1       1m
 ```
+
+### Installing from Kubernetes manifests
+
+Standalone Kubernetes installation manifests are available
+as assets attached to each GitHub release.
+
+Ensure cert-manager is installed before deploying step-issuer.
+
+```sh
+kubectl apply -f https://github.com/smallstep/step-issuer/releases/download/<VERSION>/install.yaml
+```
